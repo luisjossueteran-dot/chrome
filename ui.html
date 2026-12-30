@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NeonWave</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090b10;
+      --panel: #10151e;
+      --panel-raised: #151c27;
+      --line: #222c3a;
+      --text: #e6edf7;
+      --muted: #8492a8;
+      --neon: #25e6e8;
+      --neon-rgb: 37, 230, 232;
+      --danger: #ff5278;
+      --radius: 12px;
+      font: 14px/1.45 "Segoe UI", "Inter", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; height: 100vh; min-width: 760px; overflow: hidden; color: var(--text); background: var(--bg); }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .app { display: grid; grid-template-columns: 58px minmax(0, 1fr); grid-template-rows: 58px minmax(0, 1fr); height: 100%; }
+    .topbar { grid-column: 1 / -1; display: flex; align-items: center; gap: 9px; padding: 8px 14px; background: #0e1219; border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 9px; width: 166px; flex: 0 0 166px; font-size: 13px; font-weight: 750; letter-spacing: .13em; }
+    .brand-mark { width: 24px; height: 24px; border: 2px solid var(--neon); border-radius: 7px; transform: rotate(45deg); box-shadow: 0 0 14px rgba(var(--neon-rgb), .35); }
+    .tabs { display: flex; gap: 5px; max-width: 250px; overflow: hidden; }
+    .tab { height: 34px; min-width: 70px; max-width: 140px; padding: 0 12px; border: 1px solid transparent; border-radius: 8px; color: var(--muted); background: transparent; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tab.active { color: var(--text); background: var(--panel-raised); border-color: var(--line); }
+    .icon-button, .sidebar button { display: grid; place-items: center; border: 1px solid transparent; background: transparent; cursor: pointer; transition: transform .16s ease, opacity .16s ease, border-color .16s ease, color .16s ease; }
+    .icon-button { width: 34px; height: 34px; border-radius: 8px; color: #a7b3c5; font-size: 17px; }
+    .icon-button:hover, .sidebar button:hover { color: var(--neon); border-color: rgba(var(--neon-rgb), .3); transform: translateY(-1px); }
+    .address-wrap { display: flex; flex: 1; align-items: center; min-width: 150px; height: 38px; padding: 0 12px; gap: 9px; border: 1px solid rgba(var(--neon-rgb), .32); border-radius: 10px; background: #0a1017; box-shadow: 0 0 16px rgba(var(--neon-rgb), .08); transition: border-color .18s ease, opacity .18s ease; }
+    .address-wrap:focus-within { border-color: var(--neon); }
+    .address-icon { color: var(--neon); font-size: 13px; }
+    #address { width: 100%; outline: 0; color: var(--text); border: 0; background: transparent; }
+    #address::placeholder { color: #657185; }
+    .top-actions { display: flex; gap: 3px; }
+    .sidebar { display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 13px 0; background: #0e1219; border-right: 1px solid var(--line); }
+    .sidebar button { width: 40px; height: 40px; border-radius: 11px; color: #8290a4; font-size: 18px; }
+    .sidebar button.active { color: var(--neon); background: rgba(var(--neon-rgb), .09); border-color: rgba(var(--neon-rgb), .23); }
+    .sidebar .spacer { flex: 1; }
+    .metric-dot { width: 7px; height: 7px; margin-right: 3px; border-radius: 50%; background: #59e39a; box-shadow: 0 0 8px #59e39a; }
+    .main { position: relative; min-width: 0; overflow: hidden; background: var(--bg); }
+    .views { display: flex; width: 100%; height: 100%; }
+    .browser-pane { position: relative; display: flex; flex: 1; min-width: 0; height: 100%; flex-direction: column; }
+    .browser-pane.split { flex: 1 1 62%; }
+    .web-frame { flex: 1; width: 100%; border: 0; background: #fff; }
+    .frame-error { display: none; position: absolute; z-index: 1; top: 16px; left: 50%; width: min(520px, calc(100% - 32px)); padding: 10px 14px; border: 1px solid var(--line); border-radius: 9px; color: var(--muted); background: #111722; transform: translateX(-50%); }
+    .ai-pane { display: none; flex: 1 1 38%; min-width: 260px; border-left: 1px solid rgba(var(--neon-rgb), .35); }
+    .ai-pane.open { display: flex; flex-direction: column; }
+    .ai-head { display: flex; align-items: center; justify-content: space-between; height: 42px; padding: 0 11px; color: var(--neon); background: #111722; font-size: 11px; font-weight: 700; letter-spacing: .12em; }
+    .ai-select { max-width: 125px; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px; background: #0b1017; }
+    .ai-frame { width: 100%; flex: 1; border: 0; background: white; }
+    .home { display: flex; width: 100%; min-height: 100%; flex-direction: column; align-items: center; justify-content: center; padding: 36px 20px; overflow-y: auto; background: radial-gradient(ellipse at 50% 40%, rgba(var(--neon-rgb), .055), transparent 44%), var(--bg); }
+    .eyebrow { color: var(--neon); font-size: 11px; font-weight: 750; letter-spacing: .22em; }
+    .clock { margin-top: 12px; font-size: clamp(42px, 7vw, 72px); font-weight: 250; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+    .date { margin-top: 2px; color: var(--muted); font-size: 13px; }
+    .hero-search { display: flex; width: min(600px, 90%); height: 52px; margin-top: 34px; padding: 0 16px; align-items: center; gap: 12px; border: 1px solid rgba(var(--neon-rgb), .5); border-radius: 13px; background: #0c1118; box-shadow: 0 0 24px rgba(var(--neon-rgb), .11); }
+    .hero-search input { flex: 1; min-width: 0; color: var(--text); border: 0; outline: 0; background: transparent; }
+    .hero-search button { border: 0; color: var(--neon); background: transparent; cursor: pointer; }
+    .section-label { width: min(600px, 90%); margin: 34px 0 13px; color: #738096; font-size: 10px; font-weight: 750; letter-spacing: .16em; }
+    .shortcuts { display: grid; width: min(600px, 90%); grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .shortcut { display: flex; min-height: 104px; flex-direction: column; align-items: center; justify-content: center; gap: 9px; color: var(--text); border: 1px solid var(--line); border-radius: 12px; background: rgba(17, 23, 33, .85); cursor: pointer; transition: transform .17s ease, opacity .17s ease, border-color .17s ease; }
+    .shortcut:hover { transform: translateY(-2px); border-color: rgba(var(--neon-rgb), .5); }
+    .shortcut-icon { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 10px; color: var(--neon); background: rgba(var(--neon-rgb), .1); font-size: 16px; font-weight: 750; }
+    .shortcut span:last-child { color: #aeb9ca; font-size: 12px; }
+    .settings { position: absolute; z-index: 5; top: 12px; right: 12px; display: none; width: min(350px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: #10151e; box-shadow: 0 12px 40px #0009; }
+    .settings.open { display: block; }
+    .panel-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; font-size: 13px; font-weight: 750; letter-spacing: .09em; }
+    .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-top: 1px solid #222b38; }
+    .setting-row strong { display: block; font-size: 12px; }
+    .setting-row small { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .switch { position: relative; width: 38px; height: 21px; flex: 0 0 auto; border: 1px solid #344052; border-radius: 20px; background: #1a2230; cursor: pointer; transition: background .16s ease, border-color .16s ease; }
+    .switch::after { position: absolute; top: 3px; left: 3px; width: 13px; height: 13px; border-radius: 50%; content: ""; background: #78869a; transition: transform .16s ease, opacity .16s ease; }
+    .switch.on { border-color: var(--neon); background: rgba(var(--neon-rgb), .18); }
+    .switch.on::after { transform: translateX(17px); background: var(--neon); }
+    .theme-list { display: flex; gap: 8px; margin: 11px 0 4px; }
+    .theme-swatch { width: 25px; height: 25px; border: 2px solid transparent; border-radius: 50%; cursor: pointer; }
+    .theme-swatch.selected { outline: 2px solid var(--text); outline-offset: 2px; }
+    .cache-button { width: 100%; margin-top: 13px; padding: 9px; border: 1px solid rgba(var(--neon-rgb), .35); border-radius: 8px; color: var(--neon); background: rgba(var(--neon-rgb), .06); cursor: pointer; }
+    .metrics-pop { position: absolute; z-index: 6; bottom: 12px; left: 12px; display: none; min-width: 190px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; background: #10151e; box-shadow: 0 8px 30px #0008; }
+    .metrics-pop.open { display: block; }
+    .metrics-head { margin-bottom: 8px; color: var(--neon); font-size: 10px; font-weight: 750; letter-spacing: .1em; }
+    .metric-line { display: flex; justify-content: space-between; gap: 18px; margin-top: 5px; color: var(--muted); font-size: 11px; }
+    .metric-line b { color: var(--text); font-weight: 600; }
+    .toast { position: absolute; z-index: 10; bottom: 18px; left: 50%; max-width: calc(100% - 30px); padding: 10px 14px; border: 1px solid var(--line); border-radius: 9px; color: var(--text); background: #161d28; opacity: 0; transform: translate(-50%, 8px); transition: opacity .16s ease, transform .16s ease; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .eco *, .eco *::before, .eco *::after { transition-duration: 0s !important; animation: none !important; box-shadow: none !important; }
+    @media (max-width: 1050px) { .brand { width: auto; flex-basis: auto; } .tabs { max-width: 150px; } .top-actions .optional { display: none; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; animation: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark"></span><span>NEONWAVE</span></div>
+      <div class="tabs" id="tabs"></div>
+      <button class="icon-button" id="newTab" title="Nueva pestaña" aria-label="Nueva pestaña">＋</button>
+      <button class="icon-button" id="back" title="Atrás" aria-label="Atrás">‹</button>
+      <button class="icon-button" id="forward" title="Adelante" aria-label="Adelante">›</button>
+      <button class="icon-button" id="reload" title="Recargar" aria-label="Recargar">↻</button>
+      <button class="icon-button optional" id="homeButton" title="Inicio" aria-label="Inicio">⌂</button>
+      <form class="address-wrap" id="addressForm">
+        <span class="address-icon">◈</span>
+        <input id="address" autocomplete="off" spellcheck="false" placeholder="Buscar o escribir una dirección">
+      </form>
+      <div class="top-actions">
+        <button class="icon-button optional" id="openExternal" title="Abrir fuera" aria-label="Abrir fuera">↗</button>
+      </div>
+    </header>
+    <aside class="sidebar">
+      <button id="aiToggle" title="Panel de IA" aria-label="Panel de IA">✧</button>
+      <button id="settingsToggle" title="Rendimiento y ajustes" aria-label="Rendimiento y ajustes">⚙</button>
+      <button id="metricsToggle" title="Uso de recursos" aria-label="Uso de recursos"><span class="metric-dot"></span></button>
+      <div class="spacer"></div>
+      <button id="themeQuick" title="Cambiar color neón" aria-label="Cambiar color neón">◉</button>
+    </aside>
+    <main class="main">
+      <div class="views">
+        <section class="browser-pane" id="browserPane">
+          <div class="home" id="home">
+            <div class="eyebrow">WELCOME TO YOUR SPACE</div>
+            <div class="clock" id="clock">00:00</div>
+            <div class="date" id="date"></div>
+            <form class="hero-search" id="homeForm"><span class="address-icon">⌕</span><input id="homeSearch" placeholder="¿Qué quieres explorar?" autocomplete="off"><button type="submit">IR ↗</button></form>
+            <div class="section-label">ACCESO RÁPIDO</div>
+            <div class="shortcuts">
+              <button class="shortcut" data-url="https://www.youtube.com"><span class="shortcut-icon">▶</span><span>YouTube</span></button>
+              <button class="shortcut" data-url="https://www.google.com"><span class="shortcut-icon">G</span><span>Google</span></button>
+              <button class="shortcut" data-url="https://chatgpt.com"><span class="shortcut-icon">✳</span><span>ChatGPT</span></button>
+              <button class="shortcut" data-url="https://github.com"><span class="shortcut-icon">⌘</span><span>GitHub</span></button>
+            </div>
+          </div>
+          <iframe class="web-frame" id="webFrame" title="Contenido web" hidden></iframe>
+          <div class="frame-error" id="frameError"></div>
+        </section>
+        <section class="ai-pane" id="aiPane">
+          <div class="ai-head"><span>PANEL DE IA</span><select id="aiSelect" class="ai-select" aria-label="Proveedor de IA"><option value="https://chatgpt.com">ChatGPT</option><option value="https://gemini.google.com">Gemini</option><option value="https://copilot.microsoft.com">Copilot</option></select></div>
+          <iframe class="ai-frame" id="aiFrame" title="Panel de IA" src="https://chatgpt.com"></iframe>
+        </section>
+      </div>
+      <section class="settings" id="settings">
+        <div class="panel-title"><span>CONTROL DE RENDIMIENTO</span><button class="icon-button" id="settingsClose" aria-label="Cerrar ajustes">×</button></div>
+        <div class="setting-row"><div><strong>Turbo / Game Mode</strong><small>Recoge memoria de la app y reduce actividad visual. No suspende otros procesos.</small></div><button class="switch" id="turboSwitch" role="switch" aria-checked="false" aria-label="Modo Turbo"></button></div>
+        <div class="setting-row"><div><strong>Ahorro HDD</strong><small>Limita la caché al reiniciar y filtra algunos hosts al navegar.</small></div><button class="switch" id="hddSwitch" role="switch" aria-checked="false" aria-label="Ahorro HDD"></button></div>
+        <div class="setting-row"><div><strong>Animaciones Eco</strong><small>Reduce transiciones y efectos visuales de la interfaz.</small></div><button class="switch" id="ecoSwitch" role="switch" aria-checked="false" aria-label="Animaciones Eco"></button></div>
+        <div class="setting-row"><div><strong>Color neón</strong><small>Elige tu acento Cyber-HUD.</small>
+          <div class="theme-list">
+            <button class="theme-swatch selected" data-theme="cyan" title="Cibercian" style="background:#25e6e8"></button>
+            <button class="theme-swatch" data-theme="red" title="Rojo neón" style="background:#ff4568"></button>
+            <button class="theme-swatch" data-theme="green" title="Verde tóxico" style="background:#8af542"></button>
+            <button class="theme-swatch" data-theme="purple" title="Púrpura" style="background:#b276ff"></button>
+          </div>
+        </div></div>
+        <button class="cache-button" id="clearCache">Limpiar caché temporal</button>
+      </section>
+      <section class="metrics-pop" id="metrics">
+        <div class="metrics-head">SISTEMA · EN VIVO</div>
+        <div class="metric-line"><span>CPU</span><b id="cpuValue">--%</b></div>
+        <div class="metric-line"><span>RAM</span><b id="ramValue">--%</b></div>
+        <div class="metric-line"><span>Memoria</span><b id="memValue">-- / -- GB</b></div>
+      </section>
+      <div class="toast" id="toast"></div>
+    </main>
+  </div>
+  <script>
+    const themes = {
+      cyan: ["#25e6e8", "37, 230, 232"],
+      red: ["#ff4568", "255, 69, 104"],
+      green: ["#8af542", "138, 245, 66"],
+      purple: ["#b276ff", "178, 118, 255"]
+    };
+    const state = {
+      tabs: [{ title: "Nueva pestaña", url: "" }],
+      active: 0,
+      hdd_mode: false,
+      turbo_mode: false,
+      eco_mode: false,
+      theme: "cyan"
+    };
+    const $ = (id) => document.getElementById(id);
+    const address = $("address");
+    const frame = $("webFrame");
+    const home = $("home");
+    let toastTimer;
+
+    function showToast(message) {
+      const toast = $("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
+    }
+    function updateClock() {
+      const now = new Date();
+      $("clock").textContent = now.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", hour12: false });
+      $("date").textContent = now.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+    }
+    function renderTabs() {
+      const host = $("tabs");
+      host.replaceChildren();
+      state.tabs.forEach((tab, index) => {
+        const button = document.createElement("button");
+        button.className = "tab" + (index === state.active ? " active" : "");
+        button.textContent = tab.title;
+        button.title = tab.url || "Nueva pestaña";
+        button.onclick = () => { state.active = index; showCurrentTab(); renderTabs(); };
+        host.append(button);
+      });
+    }
+    function setTitle(index, url) {
+      try { state.tabs[index].title = new URL(url).hostname.replace(/^www\./, ""); }
+      catch { state.tabs[index].title = "Nueva pestaña"; }
+      renderTabs();
+    }
+    async function navigate(value) {
+      if (!window.pywebview?.api) return showToast("El puente nativo todavía no está listo.");
+      const result = await window.pywebview.api.navigate(value);
+      if (!result.ok) return showToast(result.error);
+      const tab = state.tabs[state.active];
+      tab.url = result.url;
+      tab.title = "Cargando…";
+      address.value = result.url;
+      home.hidden = true;
+      frame.hidden = false;
+      $("frameError").style.display = "none";
+      frame.src = result.url;
+      $("browserPane").classList.toggle("split", $("aiPane").classList.contains("open"));
+      renderTabs();
+    }
+    function showCurrentTab() {
+      const tab = state.tabs[state.active];
+      address.value = tab.url;
+      if (tab.url) {
+        home.hidden = true;
+        frame.hidden = false;
+        frame.src = tab.url;
+      } else {
+        frame.removeAttribute("src");
+        frame.hidden = true;
+        home.hidden = false;
+      }
+      $("browserPane").classList.toggle("split", $("aiPane").classList.contains("open"));
+    }
+    function addTab() {
+      state.tabs.push({ title: "Nueva pestaña", url: "" });
+      state.active = state.tabs.length - 1;
+      showCurrentTab();
+      renderTabs();
+    }
+    function applyTheme(name) {
+      if (!themes[name]) return;
+      state.theme = name;
+      document.documentElement.style.setProperty("--neon", themes[name][0]);
+      document.documentElement.style.setProperty("--neon-rgb", themes[name][1]);
+      document.querySelectorAll(".theme-swatch").forEach((button) => button.classList.toggle("selected", button.dataset.theme === name));
+      savePreferences();
+    }
+    function setSwitch(id, enabled) {
+      const button = $(id);
+      button.classList.toggle("on", enabled);
+      button.setAttribute("aria-checked", String(enabled));
+    }
+    async function savePreferences() {
+      if (window.pywebview?.api) {
+        const result = await window.pywebview.api.set_preferences(JSON.stringify({
+          hdd_mode: state.hdd_mode, turbo_mode: state.turbo_mode, eco_mode: state.eco_mode, theme: state.theme
+        }));
+        if (!result.ok) showToast(result.error);
+      }
+    }
+    async function updateStats() {
+      if (!window.pywebview?.api) return;
+      const result = await window.pywebview.api.get_stats();
+      if (result.error) return;
+      $("cpuValue").textContent = `${Math.round(result.cpu)}%`;
+      $("ramValue").textContent = `${Math.round(result.ram)}%`;
+      $("memValue").textContent = `${result.used_gb} / ${result.total_gb} GB`;
+    }
+    $("addressForm").addEventListener("submit", (event) => { event.preventDefault(); navigate(address.value); });
+    $("homeForm").addEventListener("submit", (event) => { event.preventDefault(); navigate($("homeSearch").value); });
+    document.querySelectorAll(".shortcut").forEach((button) => button.addEventListener("click", () => navigate(button.dataset.url)));
+    $("newTab").onclick = addTab;
+    $("homeButton").onclick = () => { state.tabs[state.active] = { title: "Nueva pestaña", url: "" }; showCurrentTab(); renderTabs(); };
+    $("back").onclick = () => { try { frame.contentWindow.history.back(); } catch { showToast("Este sitio no permite navegación atrás desde el panel."); } };
+    $("forward").onclick = () => { try { frame.contentWindow.history.forward(); } catch { showToast("Este sitio no permite navegación adelante desde el panel."); } };
+    $("reload").onclick = () => { if (state.tabs[state.active].url) frame.src = state.tabs[state.active].url; };
+    $("openExternal").onclick = async () => {
+      const url = state.tabs[state.active].url;
+      if (!url) return showToast("Primero abre una página.");
+      const result = await window.pywebview.api.open_external(url);
+      if (!result.ok) showToast(result.error);
+    };
+    $("aiToggle").onclick = () => {
+      $("aiPane").classList.toggle("open");
+      $("aiToggle").classList.toggle("active", $("aiPane").classList.contains("open"));
+      $("browserPane").classList.toggle("split", $("aiPane").classList.contains("open"));
+    };
+    $("aiSelect").onchange = (event) => { $("aiFrame").src = event.target.value; };
+    $("settingsToggle").onclick = () => $("settings").classList.toggle("open");
+    $("settingsClose").onclick = () => $("settings").classList.remove("open");
+    $("metricsToggle").onclick = () => $("metrics").classList.toggle("open");
+    $("themeQuick").onclick = () => {
+      const names = Object.keys(themes);
+      applyTheme(names[(names.indexOf(state.theme) + 1) % names.length]);
+    };
+    $("turboSwitch").onclick = async () => {
+      state.turbo_mode = !state.turbo_mode;
+      setSwitch("turboSwitch", state.turbo_mode);
+      document.body.classList.toggle("eco", state.turbo_mode || state.eco_mode);
+      if (state.turbo_mode && window.pywebview?.api) {
+        const result = await window.pywebview.api.collect_memory();
+        if (!result.ok) showToast(result.error);
+      }
+      savePreferences();
+    };
+    $("hddSwitch").onclick = () => {
+      state.hdd_mode = !state.hdd_mode;
+      setSwitch("hddSwitch", state.hdd_mode);
+      savePreferences();
+      showToast(state.hdd_mode ? "Ahorro HDD guardado; límite de caché activo al reiniciar." : "Ahorro HDD desactivado; aplica al reiniciar.");
+    };
+    $("ecoSwitch").onclick = () => {
+      state.eco_mode = !state.eco_mode;
+      setSwitch("ecoSwitch", state.eco_mode);
+      document.body.classList.toggle("eco", state.turbo_mode || state.eco_mode);
+      savePreferences();
+    };
+    document.querySelectorAll(".theme-swatch").forEach((button) => button.addEventListener("click", () => applyTheme(button.dataset.theme)));
+    $("clearCache").onclick = async () => {
+      const result = await window.pywebview.api.clear_cache();
+      showToast(result.ok ? result.message : result.error);
+    };
+    frame.addEventListener("load", () => {
+      const url = state.tabs[state.active]?.url;
+      if (!url) return;
+      setTitle(state.active, url);
+      $("frameError").style.display = "none";
+    });
+    document.addEventListener("keydown", (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "l") {
+        event.preventDefault(); address.focus(); address.select();
+      } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "t") {
+        event.preventDefault(); addTab();
+      }
+    });
+    window.addEventListener("pywebviewready", async () => {
+      const saved = await window.pywebview.api.get_preferences();
+      state.hdd_mode = Boolean(saved.hdd_mode);
+      state.turbo_mode = Boolean(saved.turbo_mode);
+      state.eco_mode = Boolean(saved.eco_mode);
+      setSwitch("hddSwitch", state.hdd_mode);
+      setSwitch("turboSwitch", state.turbo_mode);
+      setSwitch("ecoSwitch", state.eco_mode);
+      document.body.classList.toggle("eco", state.turbo_mode || state.eco_mode);
+      applyTheme(saved.theme || "cyan");
+      updateStats();
+      setInterval(updateStats, 1800);
+      renderTabs();
+    });
+    updateClock();
+    setInterval(updateClock, 1000);
+    renderTabs();
+  </script>
+</body>
+</html>
